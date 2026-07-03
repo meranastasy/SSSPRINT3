@@ -1,0 +1,341 @@
+Index: core/src/ru/samsung/gamestudio/GameResources.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/core/src/ru/samsung/gamestudio/GameResources.java b/core/src/ru/samsung/gamestudio/GameResources.java
+--- a/core/src/ru/samsung/gamestudio/GameResources.java	(revision 0c84c88f6a87833b22fc879028350fe78f1d6fb5)
++++ b/core/src/ru/samsung/gamestudio/GameResources.java	(revision 5a9cedac45fdeb110fa7f9b82e2b08c3a65d9d4b)
+@@ -20,6 +20,8 @@
+     public static final String LIVE_IMG_PATH = "textures/life.png";
+ 
+     public static final String BULLET_IMG_PATH = "textures/bullet.png";
++
++    public static final String BONUS_POWERUP_IMG_PATH = "textures/bonus_powerup.png";
+     public static final String SHIP_IMG_PATH = "textures/ship.png";
+     public static final String TRASH_IMG_PATH = "textures/trash.png";
+ 
+Index: core/src/ru/samsung/gamestudio/GameSettings.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/core/src/ru/samsung/gamestudio/GameSettings.java b/core/src/ru/samsung/gamestudio/GameSettings.java
+--- a/core/src/ru/samsung/gamestudio/GameSettings.java	(revision 0c84c88f6a87833b22fc879028350fe78f1d6fb5)
++++ b/core/src/ru/samsung/gamestudio/GameSettings.java	(revision 5a9cedac45fdeb110fa7f9b82e2b08c3a65d9d4b)
+@@ -33,6 +33,11 @@
+     public static final int BULLET_WIDTH = 15;
+     public static final int BULLET_HEIGHT = 45;
+ 
+-
++    public static final int BONUS_WIDTH = 50;
++    public static final int BONUS_HEIGHT = 50;
++    public static final float BONUS_VELOCITY = 15;
++    public static final short BONUS_BIT = 16;
++    public static final long RAPID_FIRE_DURATION = 5000; // 5 секунд
++    public static final int RAPID_FIRE_SHOOTING_COOL_DOWN = 250; // в 2 раза быстрее (500/2)
+ 
+ }
+Index: core/src/ru/samsung/gamestudio/managers/ContactManager.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/core/src/ru/samsung/gamestudio/managers/ContactManager.java b/core/src/ru/samsung/gamestudio/managers/ContactManager.java
+--- a/core/src/ru/samsung/gamestudio/managers/ContactManager.java	(revision 0c84c88f6a87833b22fc879028350fe78f1d6fb5)
++++ b/core/src/ru/samsung/gamestudio/managers/ContactManager.java	(revision 5a9cedac45fdeb110fa7f9b82e2b08c3a65d9d4b)
+@@ -2,7 +2,9 @@
+ 
+ import com.badlogic.gdx.physics.box2d.*;
+ import ru.samsung.gamestudio.GameSettings;
++import ru.samsung.gamestudio.objects.BonusObject;
+ import ru.samsung.gamestudio.objects.GameObject;
++import ru.samsung.gamestudio.objects.ShipObject;
+ 
+ public class ContactManager {
+ 
+@@ -43,8 +45,14 @@
+             @Override
+             public void postSolve(Contact contact, ContactImpulse impulse) {
+             }
++            public boolean checkBonusHit(BonusObject bonus, ShipObject ship) {
++                return bonus.body.getPosition().dst(ship.body.getPosition()) < (bonus.height + ship.height) / 2 * GameSettings.SCALE;
++            }
+         });
+ 
++    }
++    public boolean checkBonusHit(BonusObject bonus, ShipObject ship) {
++        return bonus.body.getPosition().dst(ship.body.getPosition()) < (bonus.height + ship.height) / 2 * GameSettings.SCALE;
+     }
+ 
+ }
+Index: core/src/ru/samsung/gamestudio/objects/BonusObject.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/core/src/ru/samsung/gamestudio/objects/BonusObject.java b/core/src/ru/samsung/gamestudio/objects/BonusObject.java
+new file mode 100644
+--- /dev/null	(revision 5a9cedac45fdeb110fa7f9b82e2b08c3a65d9d4b)
++++ b/core/src/ru/samsung/gamestudio/objects/BonusObject.java	(revision 5a9cedac45fdeb110fa7f9b82e2b08c3a65d9d4b)
+@@ -0,0 +1,28 @@
++package ru.samsung.gamestudio.objects;
++
++import com.badlogic.gdx.math.Vector2;
++import com.badlogic.gdx.physics.box2d.World;
++
++import java.util.Random;
++
++import ru.samsung.gamestudio.GameSettings;
++
++public class BonusObject extends GameObject {
++    private static final int paddingHorizontal = 30;
++
++    public BonusObject(int width, int height, String texturePath, World world) {
++        super(
++                texturePath,
++                width / 2 + paddingHorizontal + new Random().nextInt((int)(GameSettings.SCREEN_WIDTH - 2 * paddingHorizontal - width)),
++                GameSettings.SCREEN_HEIGHT + height / 2,
++                width, height,
++                GameSettings.BONUS_BIT,
++                world
++        );
++        body.setLinearVelocity(new Vector2(0, -GameSettings.BONUS_VELOCITY));
++    }
++
++    public boolean isInFrame() {
++        return getY() + height / 2 > 0;
++    }
++}
+\ No newline at end of file
+Index: core/src/ru/samsung/gamestudio/objects/ShipObject.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/core/src/ru/samsung/gamestudio/objects/ShipObject.java b/core/src/ru/samsung/gamestudio/objects/ShipObject.java
+--- a/core/src/ru/samsung/gamestudio/objects/ShipObject.java	(revision 0c84c88f6a87833b22fc879028350fe78f1d6fb5)
++++ b/core/src/ru/samsung/gamestudio/objects/ShipObject.java	(revision 5a9cedac45fdeb110fa7f9b82e2b08c3a65d9d4b)
+@@ -6,12 +6,14 @@
+ import com.badlogic.gdx.physics.box2d.World;
+ import com.badlogic.gdx.utils.TimeUtils;
+ import ru.samsung.gamestudio.GameSettings;
++import com.badlogic.gdx.utils.TimeUtils;
+ 
+ public class ShipObject extends GameObject {
+ 
+     long lastShotTime;
+     int livesLeft;
+-
++    boolean isRapidFireActive = false;
++    long rapidFireEndTime = 0;
+     public ShipObject(int x, int y, int width, int height, String texturePath, World world) {
+         super(texturePath, x, y, width, height, GameSettings.SHIP_BIT, world);
+         body.setLinearDamping(10);
+@@ -61,13 +63,24 @@
+     }
+ 
+     public boolean needToShoot() {
+-        if (TimeUtils.millis() - lastShotTime >= GameSettings.SHOOTING_COOL_DOWN) {
++        long coolDown = isRapidFireActive ? GameSettings.RAPID_FIRE_SHOOTING_COOL_DOWN : GameSettings.SHOOTING_COOL_DOWN;
++
++        if (TimeUtils.millis() - lastShotTime >= coolDown) {
+             lastShotTime = TimeUtils.millis();
+             return true;
+         }
+         return false;
+     }
++    public void activateRapidFire() {
++        isRapidFireActive = true;
++        rapidFireEndTime = TimeUtils.millis() + GameSettings.RAPID_FIRE_DURATION;
++    }
+ 
++    public void updateRapidFire() {
++        if (isRapidFireActive && TimeUtils.millis() >= rapidFireEndTime) {
++            isRapidFireActive = false;
++        }
++    }
+     @Override
+     public void hit() {
+         livesLeft -= 1;
+Index: core/src/ru/samsung/gamestudio/screens/GameScreen.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/core/src/ru/samsung/gamestudio/screens/GameScreen.java b/core/src/ru/samsung/gamestudio/screens/GameScreen.java
+--- a/core/src/ru/samsung/gamestudio/screens/GameScreen.java	(revision 0c84c88f6a87833b22fc879028350fe78f1d6fb5)
++++ b/core/src/ru/samsung/gamestudio/screens/GameScreen.java	(revision 5a9cedac45fdeb110fa7f9b82e2b08c3a65d9d4b)
+@@ -10,6 +10,7 @@
+ import ru.samsung.gamestudio.components.*;
+ import ru.samsung.gamestudio.managers.ContactManager;
+ import ru.samsung.gamestudio.managers.MemoryManager;
++import ru.samsung.gamestudio.objects.BonusObject;
+ import ru.samsung.gamestudio.objects.BulletObject;
+ import ru.samsung.gamestudio.objects.ShipObject;
+ import ru.samsung.gamestudio.objects.TrashObject;
+@@ -20,11 +21,13 @@
+ 
+     MyGdxGame myGdxGame;
+     GameSession gameSession;
++    ArrayList<BonusObject> bonusArray;
+     ShipObject shipObject;
+ 
+     ArrayList<TrashObject> trashArray;
+     ArrayList<BulletObject> bulletArray;
+ 
++
+     ContactManager contactManager;
+ 
+     // PLAY state UI
+@@ -60,6 +63,7 @@
+ 
+         trashArray = new ArrayList<>();
+         bulletArray = new ArrayList<>();
++        bonusArray = new ArrayList<>();
+ 
+         shipObject = new ShipObject(
+                 GameSettings.SCREEN_WIDTH / 2, 150,
+@@ -128,6 +132,17 @@
+                         myGdxGame.world
+                 );
+                 trashArray.add(trashObject);
++            if (Math.random() < 0.3) {  // 30% шанс каждый кадр когда спавнится мусор
++                    BonusObject bonusObject = new BonusObject(
++                            GameSettings.BONUS_WIDTH,
++                            GameSettings.BONUS_HEIGHT,
++                            GameResources.BONUS_POWERUP_IMG_PATH,
++                            myGdxGame.world
++                    );
++                    bonusArray.add(bonusObject);
++                    Gdx.app.log("DEBUG_BONUS_SPAWN", "Бонус добавлен в массив!");
++                }
++
+             }
+             if (healing.isFull()){
+                 if (!shipObject.isFullHP()){
+@@ -141,6 +156,7 @@
+                 }
+                 count_progress_now--;
+             }
++            shipObject.updateRapidFire();
+             if (shipObject.needToShoot()) {
+                 BulletObject laserBullet = new BulletObject(
+                         shipObject.getX(), shipObject.getY() + shipObject.height / 2,
+@@ -161,6 +177,7 @@
+ 
+             updateTrash();
+             updateBullets();
++            updateBonuses();
+             backgroundView.move();
+             gameSession.updateScore();
+             scoreTextView.setText("Score: " + gameSession.getScore());
+@@ -223,7 +240,7 @@
+         scoreTextView.draw(myGdxGame.batch);
+         liveView.draw(myGdxGame.batch);
+         pauseButton.draw(myGdxGame.batch);
+-
++        for (BonusObject bonus : bonusArray) bonus.draw(myGdxGame.batch);
+         if (gameSession.state == GameState.PAUSED) {
+             fullBlackoutView.draw(myGdxGame.batch);
+             pauseTextView.draw(myGdxGame.batch);
+@@ -259,6 +276,44 @@
+                 myGdxGame.world.destroyBody(trashArray.get(i).body);
+                 trashArray.remove(i--);
+             }
++            if (gameSession.shouldSpawnTrash()) {
++                TrashObject trashObject = new TrashObject(
++                        GameSettings.TRASH_WIDTH, GameSettings.TRASH_HEIGHT,
++                        GameResources.TRASH_IMG_PATH,
++                        myGdxGame.world
++                );
++                trashArray.add(trashObject);
++            }
++
++// Спавн бонуса с вероятностью 10%
++            if (gameSession.shouldSpawnTrash() && Math.random() < 0.1) {
++                BonusObject bonusObject = new BonusObject(
++                        GameSettings.BONUS_WIDTH, GameSettings.BONUS_HEIGHT,
++                        GameResources.BONUS_POWERUP_IMG_PATH,
++                        myGdxGame.world
++                );
++                bonusArray.add(bonusObject);
++            }
++        }
++    }
++    private void updateBonuses() {
++        for (int i = 0; i < bonusArray.size(); i++) {
++            BonusObject bonus = bonusArray.get(i);
++
++            // Проверка столкновения с кораблем
++            if (contactManager.checkBonusHit(bonus, shipObject)) {
++                shipObject.activateRapidFire();
++                if (myGdxGame.audioManager.isSoundOn) myGdxGame.audioManager.explosionSound.play(0.2f);
++                myGdxGame.world.destroyBody(bonus.body);
++                bonusArray.remove(i--);
++                continue;
++            }
++
++            // Удаление если улетел за экран
++            if (!bonus.isInFrame()) {
++                myGdxGame.world.destroyBody(bonus.body);
++                bonusArray.remove(i--);
++            }
+         }
+     }
+ 
+@@ -271,6 +326,7 @@
+         }
+     }
+ 
++
+     private void restartGame() {
+ 
+         for (int i = 0; i < trashArray.size(); i++) {
+@@ -290,6 +346,10 @@
+         );
+ 
+         bulletArray.clear();
++        for (int i = 0; i < bonusArray.size(); i++) {
++            myGdxGame.world.destroyBody(bonusArray.get(i).body);
++        }
++        bonusArray.clear();
+         gameSession.startGame();
+     }
+ 
+diff --git a/assets/textures/bonus_powerup.png b/assets/textures/bonus_powerup.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..5a2974b6ef4a37253d71762a7961a71d6a7c127b
+GIT binary patch
+literal 1736
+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
+
